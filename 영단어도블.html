@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Phonics 2 - 영단어 도블(Dobble) 게임</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card-bg: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --p1-bg: #eff6ff;
+      --p1-border: #3b82f6;
+      --p1-text: #1d4ed8;
+      --p2-bg: #fdf2f8;
+      --p2-border: #ec4899;
+      --p2-text: #be185d;
+      --p3-bg: #f0fdf4;
+      --p3-border: #22c55e;
+      --p3-text: #15803d;
+      --center-bg: #fffbeb;
+      --center-border: #f59e0b;
+      --center-text: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1360px;
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      padding: 32px;
+    }
+
+    .setup-panel {
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      text-align: center;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+    }
+
+    .section {
+      margin-bottom: 22px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #374151;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .range-summary {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .player-toggle {
+      display: flex;
+      gap: 12px;
+    }
+
+    .player-toggle label {
+      flex: 1;
+      text-align: center;
+      padding: 12px;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+      background: #fff;
+    }
+
+    .player-toggle input {
+      display: none;
+    }
+
+    .player-toggle label:has(input:checked) {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .drag-hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .drag-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #f9fafb;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .word-pill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1.5px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s, border-color 0.12s, transform 0.1s;
+    }
+
+    .word-pill.in-range {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1e40af;
+    }
+
+    .word-pill.boundary {
+      background: #2563eb;
+      border-color: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+    }
+
+    .notice {
+      font-size: 0.85rem;
+      color: #dc2626;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    /* Game Screen */
+    .hidden {
+      display: none !important;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #1f2937;
+      color: #fff;
+      padding: 14px 22px;
+      border-radius: 16px;
+      margin-bottom: 24px;
+    }
+
+    .top-info {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .scores-badge {
+      color: #fcd34d;
+    }
+
+    .btn-secondary {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 10px;
+      background: #4b5563;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: #374151;
+    }
+
+    /* Table Seating Layouts */
+    .table-stage {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* 2-Player Face-to-Face Layout (Left & Right around Center) */
+    .table-stage.players-2 {
+      width: 100%;
+      max-width: 1560px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      justify-items: center;
+      column-gap: 170px;
+      row-gap: 28px;
+      padding: 12px 32px;
+    }
+
+    .table-stage.players-2 .seat-p0 {
+      grid-column: 1;
+      justify-self: end;
+    }
+
+    .table-stage.players-2 .center-wrapper {
+      grid-column: 2;
+      margin-bottom: 0;
+    }
+
+    .table-stage.players-2 .seat-p1 {
+      grid-column: 3;
+      justify-self: start;
+    }
+
+    /* 3-Player Surrounded Layout (Top center + Bottom left & Bottom right around Center) */
+    .table-stage.players-3 {
+      position: relative;
+      width: 100%;
+      max-width: 1280px;
+      min-height: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+      padding: 16px 24px;
+    }
+
+    .table-stage.players-3 .seat-p0 {
+      order: 1;
+      margin-bottom: 18px;
+    }
+
+    .table-stage.players-3 .center-wrapper {
+      order: 2;
+      margin-bottom: 0;
+    }
+
+    .table-stage.players-3 .bottom-pair {
+      order: 3;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 48px;
+      padding: 0 24px;
+      margin-top: -28px;
+    }
+
+    .center-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .circle-card {
+      position: relative;
+      border-radius: 50%;
+      background: #ffffff;
+      overflow: hidden;
+      user-select: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .circle-card.center-circle {
+      width: 400px;
+      height: 400px;
+      background: var(--center-bg);
+      border: 6px solid var(--center-border);
+      box-shadow: 0 12px 28px rgba(245, 158, 11, 0.22);
+    }
+
+    .circle-badge {
+      margin-bottom: 8px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--center-text);
+    }
+
+    .player-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .player-label {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .circle-card.player-circle {
+      width: 350px;
+      height: 350px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .table-stage.players-3 .circle-card.player-circle {
+      width: 310px;
+      height: 310px;
+    }
+
+    .table-stage.players-3 .circle-card.center-circle {
+      width: 350px;
+      height: 350px;
+    }
+
+    .circle-card.p0 {
+      background: var(--p1-bg);
+      border: 6px solid var(--p1-border);
+    }
+    .player-slot.p0 .player-label { color: var(--p1-text); }
+
+    .circle-card.p1 {
+      background: var(--p2-bg);
+      border: 6px solid var(--p2-border);
+    }
+    .player-slot.p1 .player-label { color: var(--p2-text); }
+
+    .circle-card.p2 {
+      background: var(--p3-bg);
+      border: 6px solid var(--p3-border);
+    }
+    .player-slot.p2 .player-label { color: var(--p3-text); }
+
+    .free-word {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: 0.22em;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .table-stage.players-3 .free-word {
+      font-size: 26px;
+      letter-spacing: 0.18em;
+    }
+
+    .center-circle .free-word {
+      color: #c2410c;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    button.free-word {
+      background: transparent;
+      border: none;
+      color: #111827;
+      cursor: pointer;
+      padding: 10px 14px;
+      border-radius: 14px;
+      transition: transform 0.12s, color 0.12s, background 0.12s;
+    }
+
+    button.free-word:hover {
+      transform: translate(-50%, -50%) scale(1.1);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--primary);
+    }
+
+    button.free-word:active {
+      transform: translate(-50%, -50%) scale(0.96);
+    }
+
+    @keyframes flashGreen {
+      0% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0.45); transform: scale(1.04); }
+      100% { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08); transform: scale(1); }
+    }
+
+    @keyframes shakeRed {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .flash-correct {
+      animation: flashGreen 0.5s ease;
+    }
+
+    .shake-wrong {
+      animation: shakeRed 0.35s ease;
+    }
+
+    /* End Screen */
+    .result-list {
+      list-style: none;
+      margin: 20px 0 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .result-list li {
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #f3f4f6;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .winner-banner {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 980px) {
+      .table-stage.players-2 {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .table-stage.players-2 .seat-p0,
+      .table-stage.players-2 .seat-p1 {
+        justify-self: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Setup Screen -->
+    <div id="setupScreen" class="panel setup-panel">
+      <h1>🎮 Smart Phonics 2 도블(Dobble)</h1>
+      <p class="subtitle">동그란 카드에서 공통 영단어를 가장 먼저 찾아 클릭하세요!</p>
+
+      <div class="section">
+        <div class="section-title">1. 플레이 인원 선택</div>
+        <div class="player-toggle">
+          <label>
+            <input type="radio" name="numPlayers" value="2" checked />
+            <span>2인용</span>
+          </label>
+          <label>
+            <input type="radio" name="numPlayers" value="3" />
+            <span>3인용</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>2. 단어 범위 드래그 선택</span>
+          <span id="rangeSummary" class="range-summary"></span>
+        </div>
+        <div class="drag-hint">원하는 시작 단어에서 끝 단어까지 마우스나 손가락으로 쭉 드래그하세요. (단일 클릭도 가능)</div>
+        <div id="dragSelector" class="drag-selector"></div>
+        <div id="rangeNotice" class="notice">※ 카드당 6개 단어 구성을 위해 최소 6개 이상의 단어를 선택하세요.</div>
+      </div>
+
+      <button id="startBtn" class="btn-primary">게임 시작하기</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="hidden">
+      <div class="top-bar">
+        <div class="top-info">
+          <span id="remainLabel">남은 중앙 카드: 0장</span>
+          <span id="scoresLabel" class="scores-badge"></span>
+        </div>
+        <button id="backBtn" class="btn-secondary">설정으로 돌아가기</button>
+      </div>
+
+      <div id="tableStage" class="table-stage players-2">
+        <div class="center-wrapper">
+          <div class="circle-badge">중앙 카드 (공통 단어를 찾으세요!)</div>
+          <div id="centerCircle" class="circle-card center-circle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- End Screen -->
+    <div id="endScreen" class="panel setup-panel hidden">
+      <h1>🎉 게임 종료! 🎉</h1>
+      <div id="winnerBanner" class="winner-banner"></div>
+      <ul id="resultList" class="result-list"></ul>
+      <button id="restartBtn" class="btn-primary">다시 하기</button>
+    </div>
+  </div>
+
+  <script>
+    // Smart Phonics 2.pdf 전체 64개 영단어 (순서대로)
+    const WORDS = [
+      "dam", "ham", "jam", "cap", "map", "nap", "ram", "tap", "can", "fan",
+      "man", "pan", "bat", "cat", "hat", "mat", "jet", "net", "vet", "wet",
+      "bed", "red", "hen", "pen", "bib", "rib", "kid", "lid", "pig", "wig",
+      "fin", "pin", "dip", "hip", "tip", "rip", "hit", "sit", "mix", "six",
+      "hot", "pot", "box", "fox", "cop", "hop", "dog", "log", "bug", "hug",
+      "mug", "rug", "rub", "tub", "cup", "pup", "bun", "gun", "run", "sun",
+      "bud", "mud", "cut", "nut"
+    ];
+
+    const WORDS_PER_CARD = 6;
+
+    let deck = [];
+    let centerCard = [];
+    let playerCards = [];
+    let scores = [];
+    let numPlayers = 2;
+
+    // Drag range state (0-based indices)
+    let anchorIndex = 0;
+    let rangeStart = 0;
+    let rangeEnd = WORDS.length - 1;
+    let isDragging = false;
+
+    // Elements
+    const setupScreen = document.getElementById('setupScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const endScreen = document.getElementById('endScreen');
+    const dragSelector = document.getElementById('dragSelector');
+    const rangeSummary = document.getElementById('rangeSummary');
+    const startBtn = document.getElementById('startBtn');
+    const backBtn = document.getElementById('backBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const remainLabel = document.getElementById('remainLabel');
+    const scoresLabel = document.getElementById('scoresLabel');
+    const tableStage = document.getElementById('tableStage');
+    const centerCircle = document.getElementById('centerCircle');
+    const centerWrapper = tableStage.querySelector('.center-wrapper');
+    const winnerBanner = document.getElementById('winnerBanner');
+    const resultList = document.getElementById('resultList');
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function generateSixWordDeck(wordPool, cardCount = 24) {
+      const pool = shuffle([...wordPool]);
+      if (pool.length < WORDS_PER_CARD) return null;
+
+      function buildCardSharingWith(referenceCard, seedOffset) {
+        const cardWords = [];
+        if (referenceCard && referenceCard.length > 0) {
+          const shared = referenceCard[Math.floor(Math.random() * referenceCard.length)];
+          cardWords.push(shared);
+        }
+
+        const shuffledPool = shuffle([...pool]);
+        let idx = seedOffset % shuffledPool.length;
+        let guard = 0;
+        while (cardWords.length < WORDS_PER_CARD && guard < shuffledPool.length * 3) {
+          const candidate = shuffledPool[idx % shuffledPool.length];
+          if (!cardWords.includes(candidate)) {
+            cardWords.push(candidate);
+          }
+          idx += 1;
+          guard += 1;
+        }
+
+        return shuffle(cardWords);
+      }
+
+      const cards = [];
+      for (let c = 0; c < cardCount; c++) {
+        const prevCard = c > 0 ? cards[c - 1] : null;
+        cards.push(buildCardSharingWith(prevCard, c * WORDS_PER_CARD));
+      }
+
+      return cards;
+    }
+
+    function buildDragSelector() {
+      dragSelector.innerHTML = '';
+      WORDS.forEach((word, idx) => {
+        const pill = document.createElement('div');
+        pill.className = 'word-pill';
+        pill.dataset.index = idx;
+        pill.textContent = word;
+
+        pill.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          isDragging = true;
+          anchorIndex = idx;
+          rangeStart = idx;
+          rangeEnd = idx;
+          updateDragVisuals();
+        });
+
+        pill.addEventListener('pointerenter', () => {
+          if (!isDragging) return;
+          rangeStart = Math.min(anchorIndex, idx);
+          rangeEnd = Math.max(anchorIndex, idx);
+          updateDragVisuals();
+        });
+
+        dragSelector.appendChild(pill);
+      });
+
+      window.addEventListener('pointerup', () => {
+        isDragging = false;
+      });
+
+      dragSelector.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        const pill = target && target.closest('.word-pill');
+        if (pill) {
+          const idx = parseInt(pill.dataset.index, 10);
+          rangeStart = Math.min(anchorIndex, idx);
+          rangeEnd = Math.max(anchorIndex, idx);
+          updateDragVisuals();
+        }
+      });
+
+      updateDragVisuals();
+    }
+
+    function updateDragVisuals() {
+      const pills = dragSelector.querySelectorAll('.word-pill');
+      pills.forEach((pill, idx) => {
+        const inRange = idx >= rangeStart && idx <= rangeEnd;
+        const isBoundary = idx === rangeStart || idx === rangeEnd;
+        pill.classList.toggle('in-range', inRange && !isBoundary);
+        pill.classList.toggle('boundary', isBoundary);
+      });
+
+      const count = rangeEnd - rangeStart + 1;
+      rangeSummary.textContent = `${WORDS[rangeStart]} ~ ${WORDS[rangeEnd]} (${count}개 선택됨)`;
+    }
+
+    function showScreen(screen) {
+      setupScreen.classList.add('hidden');
+      gameScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      screen.classList.remove('hidden');
+    }
+
+    function populateCircleSixWords(container, words, clickable, playerIdx) {
+      container.innerHTML = '';
+      const sixWords = words.slice(0, WORDS_PER_CARD);
+      const size = container.clientWidth || 350;
+      const cx = size / 2;
+      const cy = size / 2;
+
+      const ringRadius = size * 0.31;
+      const angleOffsets = [-90, -30, 30, 90, 150, 210];
+
+      sixWords.forEach((word, idx) => {
+        const el = document.createElement(clickable ? 'button' : 'div');
+        el.className = 'free-word';
+        el.textContent = word;
+
+        const deg = angleOffsets[idx % angleOffsets.length];
+        const rad = (deg * Math.PI) / 180;
+        const x = cx + Math.cos(rad) * ringRadius;
+        const y = cy + Math.sin(rad) * ringRadius;
+        const rot = ((idx * 17) % 16) - 8;
+
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+
+        if (clickable) {
+          el.addEventListener('click', () => handleGuess(playerIdx, word, container));
+        }
+
+        container.appendChild(el);
+      });
+    }
+
+    function createPlayerSlot(i) {
+      const slot = document.createElement('div');
+      slot.className = `player-slot p${i} seat-p${i}`;
+
+      const label = document.createElement('div');
+      label.className = 'player-label';
+      label.textContent = `Player ${i + 1} (점수: ${scores[i]})`;
+      slot.appendChild(label);
+
+      const circle = document.createElement('div');
+      circle.className = `circle-card player-circle p${i}`;
+      circle.id = `playerCircle-${i}`;
+      slot.appendChild(circle);
+
+      return { slot, circle };
+    }
+
+    function renderBoard() {
+      remainLabel.textContent = `남은 중앙 카드: ${deck.length + 1}장`;
+      scoresLabel.textContent = scores.map((s, i) => `P${i + 1}: ${s}점`).join('  |  ');
+
+      tableStage.className = `table-stage players-${numPlayers}`;
+
+      Array.from(tableStage.children).forEach(child => {
+        if (child !== centerWrapper) {
+          tableStage.removeChild(child);
+        }
+      });
+
+      populateCircleSixWords(centerCircle, centerCard, false, null);
+
+      if (numPlayers === 2) {
+        const p0 = createPlayerSlot(0);
+        const p1 = createPlayerSlot(1);
+        tableStage.insertBefore(p0.slot, centerWrapper);
+        tableStage.appendChild(p1.slot);
+        populateCircleSixWords(p0.circle, playerCards[0], true, 0);
+        populateCircleSixWords(p1.circle, playerCards[1], true, 1);
+      } else {
+        const p0 = createPlayerSlot(0);
+        const p1 = createPlayerSlot(1);
+        const p2 = createPlayerSlot(2);
+
+        const bottomPair = document.createElement('div');
+        bottomPair.className = 'bottom-pair';
+        bottomPair.appendChild(p1.slot);
+        bottomPair.appendChild(p2.slot);
+
+        tableStage.insertBefore(p0.slot, centerWrapper);
+        tableStage.appendChild(bottomPair);
+
+        populateCircleSixWords(p0.circle, playerCards[0], true, 0);
+        populateCircleSixWords(p1.circle, playerCards[1], true, 1);
+        populateCircleSixWords(p2.circle, playerCards[2], true, 2);
+      }
+    }
+
+    function buildFreshPlayerCard(wordPool, nextCenterCard, otherPlayerCards) {
+      const pool = shuffle([...wordPool]);
+      const cardWords = [];
+
+      // Guarantee at least one word in common with the upcoming centerCard
+      if (nextCenterCard && nextCenterCard.length > 0) {
+        const common = nextCenterCard[Math.floor(Math.random() * nextCenterCard.length)];
+        cardWords.push(common);
+      }
+
+      // Avoid duplicating the exact same word set of another player's card
+      const otherSignatures = new Set(
+        (otherPlayerCards || []).map(c => [...c].sort().join(','))
+      );
+
+      let cursor = 0;
+      let guard = 0;
+      while (cardWords.length < WORDS_PER_CARD && guard < pool.length * 4) {
+        const candidate = pool[cursor % pool.length];
+        if (!cardWords.includes(candidate)) {
+          cardWords.push(candidate);
+        }
+        cursor += 1;
+        guard += 1;
+      }
+
+      let result = shuffle(cardWords.slice(0, WORDS_PER_CARD));
+      if (otherSignatures.has([...result].sort().join(',')) && pool.length > WORDS_PER_CARD) {
+        result = shuffle([...pool].slice(0, WORDS_PER_CARD));
+        if (nextCenterCard && nextCenterCard.length > 0 && !result.includes(nextCenterCard[0])) {
+          result[0] = nextCenterCard[0];
+          shuffle(result);
+        }
+      }
+      return result;
+    }
+
+    function handleGuess(playerIdx, clickedWord, circleEl) {
+      if (centerCard.includes(clickedWord)) {
+        scores[playerIdx] += 1;
+
+        if (deck.length > 0) {
+          const nextCenter = deck.pop();
+          const activePool = WORDS.slice(rangeStart, rangeEnd + 1);
+          const others = playerCards.filter((_, idx) => idx !== playerIdx);
+          playerCards[playerIdx] = buildFreshPlayerCard(activePool, nextCenter, others);
+          centerCard = nextCenter;
+          renderBoard();
+          const newCircleEl = document.getElementById(`playerCircle-${playerIdx}`);
+          if (newCircleEl) {
+            newCircleEl.classList.add('flash-correct');
+          }
+        } else {
+          showEndScreen();
+        }
+      } else {
+        circleEl.classList.remove('shake-wrong');
+        void circleEl.offsetWidth;
+        circleEl.classList.add('shake-wrong');
+      }
+    }
+
+    function showEndScreen() {
+      const maxScore = Math.max(...scores);
+      const winners = scores
+        .map((s, i) => (s === maxScore ? `Player ${i + 1}` : null))
+        .filter(Boolean);
+
+      winnerBanner.textContent = `우승: ${winners.join(', ')} (${maxScore}점)`;
+      resultList.innerHTML = '';
+      scores.forEach((s, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>Player ${i + 1}</span><span>${s}점</span>`;
+        resultList.appendChild(li);
+      });
+
+      showScreen(endScreen);
+    }
+
+    startBtn.addEventListener('click', () => {
+      const pool = WORDS.slice(rangeStart, rangeEnd + 1);
+      if (pool.length < WORDS_PER_CARD) {
+        alert('최소 6개 이상의 단어를 선택해야 합니다.');
+        return;
+      }
+
+      const rawDeck = generateSixWordDeck(pool, 24 + 4);
+      numPlayers = parseInt(document.querySelector('input[name="numPlayers"]:checked').value, 10);
+      scores = Array(numPlayers).fill(0);
+
+      // Ensure centerCard and every initial player card share a common word
+      centerCard = rawDeck.pop();
+      playerCards = [];
+      for (let i = 0; i < numPlayers; i++) {
+        const candidate = rawDeck.pop();
+        const sharedWord = centerCard[i % centerCard.length];
+        if (!candidate.includes(sharedWord)) {
+          candidate[0] = sharedWord;
+        }
+        playerCards.push(shuffle([...new Set(candidate)].slice(0, WORDS_PER_CARD)));
+        while (playerCards[i].length < WORDS_PER_CARD) {
+          const extra = pool[Math.floor(Math.random() * pool.length)];
+          if (!playerCards[i].includes(extra)) playerCards[i].push(extra);
+        }
+        shuffle(playerCards[i]);
+      }
+
+      // Ensure every card remaining in deck shares at least one word with the previous card
+      deck = [];
+      let prevRef = centerCard;
+      while (rawDeck.length > 0 && deck.length < 20) {
+        const nextCard = [...new Set(rawDeck.pop())];
+        const common = prevRef[Math.floor(Math.random() * prevRef.length)];
+        if (!nextCard.includes(common)) {
+          nextCard[0] = common;
+        }
+        while (nextCard.length < WORDS_PER_CARD) {
+          const extra = pool[Math.floor(Math.random() * pool.length)];
+          if (!nextCard.includes(extra)) nextCard.push(extra);
+        }
+        const finalized = shuffle(nextCard.slice(0, WORDS_PER_CARD));
+        deck.push(finalized);
+        prevRef = finalized;
+      }
+
+      showScreen(gameScreen);
+      renderBoard();
+    });
+
+    backBtn.addEventListener('click', () => showScreen(setupScreen));
+    restartBtn.addEventListener('click', () => showScreen(setupScreen));
+
+    buildDragSelector();
+  </script>
+</body>
+</html>
